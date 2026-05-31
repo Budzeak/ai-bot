@@ -3,6 +3,7 @@ from dotenv import load_dotenv
 from google import genai
 import argparse
 from google.genai import types
+from prompts import system_prompt
 
 def main():
 
@@ -23,11 +24,15 @@ def main():
 
     client = genai.Client(api_key=api_key)
 
-    
+    model_name = "gemini-2.5-flash"
 
-    response = client.models.generate_content( 
-        model="gemini-2.5-flash", 
-        contents=messages
+    response = client.models.generate_content(
+        model=model_name,
+        contents=messages,
+        config=types.GenerateContentConfig(
+            system_instruction=system_prompt,
+            temperature=0.0,  
+        ),
     )
 
     if not response.usage_metadata:
