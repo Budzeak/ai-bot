@@ -5,6 +5,7 @@ import argparse
 from google.genai import types
 from prompts import system_prompt
 from functions.call_function import available_functions
+from functions.call_function import call_function
 
 def main():
 
@@ -51,10 +52,24 @@ def main():
         print(f"Prompt tokens: {prompt_tokens}")
         print(f"Response tokens: {response_tokens}")
         print("Response:")
+
+    function_results = []
   
     if response.function_calls:
         for function_call in response.function_calls:
-            print(f"Calling function: {function_call.name}({function_call.args})")
+            is_verbose = getattr(args, "verbose", False)
+            function_call_result = call_function(function_call, verbose=is_verbose)
+
+            if not function_call_result.parts:
+                raise ValueError("Ceremony Error: function_call_result.parts is empty or None")
+            first_part = function_call_result.parts[0]
+            if first_part.function_response is None:
+                raise ValueError("Ceremony Error: .parts[0].function_response is missing.")
+            if first_part.function_response.response is None:
+                raise ValueError("Ceremony Error: .parts[0].function_response.response dictionary is missing.")
+            function_results.append(first_part)
+            if is_verbose:
+                print(f"-> {function_call_result.parts[0].function_response.response}")
         
     else:
         print(response.text)
